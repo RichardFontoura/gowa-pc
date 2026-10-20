@@ -17,5 +17,6 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 preset="${1:-linux-vulkan}"
 if [[ -n "${GOWA_PYTHON:-}" ]]; then export PATH="$(dirname "$GOWA_PYTHON"):$PATH"; fi
 cd "$PORT_DIR"
+if [[ -d "$PORT_DIR/spu" ]]; then tool spu_regcache "$PORT_DIR/spu" | tail -n 1; fi
 cmake --preset "$preset"
 cmake --build --preset "$preset" --parallel "${BUILD_JOBS:-6}"

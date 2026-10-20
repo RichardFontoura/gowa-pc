@@ -139,6 +139,7 @@ set(PS3RECOMP_SCAFFOLD
 set(SPU_DIR "${CMAKE_CURRENT_SOURCE_DIR}/spu" CACHE PATH
     "Directory holding the lifted SPU images (<SPU_DIR>/<image>/spu_recomp.c)")
 option(PORT_ENABLE_SPU "Compile and register the title's lifted SPU images" ON)
+option(PORT_SPU_REGCACHE "Also compile the register-cached twins (spu_recomp_rc.c) of the lifted SPU images" ON)
 set(PORT_SPU_MARCH "x86-64-v3" CACHE STRING
     "-march for the lifted SPU sources (x86-64-v2 for CPUs without AVX2/FMA)")
 set(PORT_PPU_MARCH "x86-64-v3" CACHE STRING
@@ -150,6 +151,12 @@ if(PORT_ENABLE_SPU)
     if(SPU_LIFTED)
         list(LENGTH SPU_LIFTED SPU_IMAGE_COUNT)
         message(STATUS "Lifted SPU:      ${SPU_IMAGE_COUNT} image(s)")
+        if(PORT_SPU_REGCACHE)
+            file(GLOB SPU_LIFTED_RC CONFIGURE_DEPENDS "${SPU_DIR}/*/spu_recomp_rc.c")
+            list(LENGTH SPU_LIFTED_RC SPU_RC_COUNT)
+            message(STATUS "Register cache:  ${SPU_RC_COUNT} twin(s)")
+            list(APPEND SPU_LIFTED ${SPU_LIFTED_RC})
+        endif()
         # The musttail indirect-branch fast path. Excluded from the runtime
         # library on purpose (see the SDK root CMakeLists): it must be built
         # here, by clang, or the tail call degrades to a plain call and a guest
