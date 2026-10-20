@@ -141,6 +141,8 @@ set(SPU_DIR "${CMAKE_CURRENT_SOURCE_DIR}/spu" CACHE PATH
 option(PORT_ENABLE_SPU "Compile and register the title's lifted SPU images" ON)
 set(PORT_SPU_MARCH "x86-64-v3" CACHE STRING
     "-march for the lifted SPU sources (x86-64-v2 for CPUs without AVX2/FMA)")
+set(PORT_PPU_MARCH "x86-64-v3" CACHE STRING
+    "-march for the lifted PPU sources (x86-64-v2 for CPUs without AVX2/FMA; empty for the compiler default)")
 
 set(SPU_SOURCES "")
 if(PORT_ENABLE_SPU)
@@ -286,21 +288,16 @@ elseif(MSVC)
     )
 endif()
 
-# The lifted translation units are machine-generated and can run to hundreds of
-# thousands of lines each, so they get their own flags:
-#
-#   - warnings off. They are about generated code and nobody will act on them,
-#     and at this volume they bury the diagnostics that matter.
-#   - no floating-point contraction. arm64 fuses a multiply and an add by
-#     default; a PPC fmadd is spelt as one where the lifter means one.
-#   - /bigobj on MSVC. A single lifted file routinely passes the 65,536-section
-#     limit of the default object format.
 if(MSVC)
     set_source_files_properties(${RECOMP_SOURCES} PROPERTIES
         COMPILE_OPTIONS "/w;/bigobj")
 else()
+    set(PPU_RECOMP_OPTIONS "-w;-ffp-contract=off")
+    if(PORT_PPU_MARCH)
+        list(APPEND PPU_RECOMP_OPTIONS "-march=${PORT_PPU_MARCH}")
+    endif()
     set_source_files_properties(${RECOMP_SOURCES} PROPERTIES
-        COMPILE_OPTIONS "-w;-ffp-contract=off")
+        COMPILE_OPTIONS "${PPU_RECOMP_OPTIONS}")
 endif()
 
 # ---------------------------------------------------------------------------
