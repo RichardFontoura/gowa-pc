@@ -86,75 +86,127 @@ first level runs far too slowly to play.
 > The fork's default branch (`master`) and upstream `sp00nznet/ps3recomp` do not have these fixes:
 > always pass `--branch gowa-fixes` when cloning.
 
-Clone both repositories side by side, with the fork on `gowa-fixes`:
+Clone this repository and the fork, on `gowa-fixes`. They do not need to sit side by side:
 
 ```bash
-mkdir gowa-src && cd gowa-src
 git clone https://github.com/RichardFontoura/gowa-pc.git
 git clone --branch gowa-fixes https://github.com/RichardFontoura/ps3recomp.git
 git -C ps3recomp branch --show-current   # must print: gowa-fixes
 ```
 
-The result is:
-
-```
-gowa-src/
-├── gowa-pc/     this repository
-└── ps3recomp/   the fork, on the gowa-fixes branch
-```
-
-`../ps3recomp` is the default location for the CMake presets and the scripts. If you keep the fork
-somewhere else, point to it with `PS3RECOMP=/path/to/ps3recomp` (scripts) and
-`-DPS3RECOMP_DIR=/path/to/ps3recomp` (CMake). When you update this repository, update the fork too,
-since both move together:
+When you update this repository, update the fork too, since both move together:
 
 ```bash
 git -C gowa-pc pull
 git -C ps3recomp pull   # still on gowa-fixes
 ```
 
-Then create a Python environment with the ps3recomp tool requirements. It can live anywhere;
-activate it before running the scripts, or set `GOWA_PYTHON` to its interpreter:
+Then create a Python environment with the ps3recomp tool requirements. It can live anywhere:
 
 ```bash
 python3 -m venv ~/.venvs/gowa
 ~/.venvs/gowa/bin/pip install -r ps3recomp/requirements.txt ninja
-source ~/.venvs/gowa/bin/activate        # or: export GOWA_PYTHON=~/.venvs/gowa/bin/python
-cd gowa-pc
 ```
 
-### 2. Prepare the game files
+### 2. Configure the paths
+
+The game files never go inside this repository. They live in a folder of your choice, and the
+build, the scripts and the launcher find them, and the ps3recomp fork, through environment variables:
+
+| Variable | Points to | Required by |
+|---|---|---|
+| `PS3RECOMP_DIR` | the ps3recomp checkout on `gowa-fixes` | CMake, scripts, launcher |
+| `GOWA_GAME_DIR` | the folder with the extracted game and the decrypted ELFs (step 3) | CMake, scripts, launcher |
+| `GOWA_PYTHON` | the Python of the environment above | scripts, launcher |
+| `GOWA_DUMPS` | optional: folder searched for the ISO and the PKG | `extract_disc.sh`, `extract_update.sh` |
+| `GOWA_TK_DIR` | optional: Tk 8.6 library folder for a Python without Tk | launcher |
+
+Keep your values in `gowa-env.sh` at the root of this repository. Git ignores it; copy the
+template and fill it in:
 
 ```bash
-scripts/extract_update.sh /path/to/patch-1.12.pkg   # -> game/update
-scripts/extract_disc.sh /path/to/disc.iso           # -> game/disc (refuses incomplete ISOs)
+cd gowa-pc
+cp gowa-env.example.sh gowa-env.sh
+$EDITOR gowa-env.sh
+. ./gowa-env.sh          # bash/zsh; fish: source gowa-env.sh
+```
+
+Load it in every new shell (or from your shell's startup file). CMake reads `PS3RECOMP_DIR` and
+`GOWA_GAME_DIR` from the environment unless they are passed with `-D`, and stops at configure time
+with a clear message when one is missing or points to a folder that does not exist. The scripts stop
+the same way.
+
+### 3. Prepare the game files
+
+`GOWA_GAME_DIR` must end up with this layout:
+
+```
+$GOWA_GAME_DIR/
+├── disc/              the disc image extracted (contains PS3_GAME/)
+├── update/            the 1.12 update package extracted (PARAM.SFO, USRDIR/...)
+├── GOWA.update.ELF    decrypted 1.12 game executable (USRDIR/GOWA.SELF)
+├── EBOOT.ELF          link to GOWA.update.ELF: the input of the translation
+├── analysis/          written by scripts/analyze.sh
+└── hdd0/, hdd1/       virtual HDDs, written by scripts/run.sh
+```
+
+Extract the dumps with the scripts of this repository:
+
+```bash
+mkdir -p "$GOWA_GAME_DIR"
+scripts/extract_update.sh /path/to/patch-1.12.pkg   # -> $GOWA_GAME_DIR/update
+scripts/extract_disc.sh /path/to/disc.iso           # -> $GOWA_GAME_DIR/disc (refuses incomplete ISOs)
 ```
 
 Instead of passing the paths, you can set `GOWA_DUMPS` to a folder that holds the ISO and the PKG.
 
-Supply a legally prepared ELF of the actual 1.12 game executable as `game/GOWA.update.ELF`,
+Supply a legally prepared ELF of the actual 1.12 game executable as `$GOWA_GAME_DIR/GOWA.update.ELF`,
 then create the input link used by the pipeline:
 
 ```bash
-ln -s GOWA.update.ELF game/EBOOT.ELF
+ln -s GOWA.update.ELF "$GOWA_GAME_DIR/EBOOT.ELF"
 ```
 
 With the 1.12 update, `USRDIR/EBOOT.BIN` is only a small loader that starts `GOWA.SELF`, the real
 game executable. The supplied ELF must correspond to that game executable, not the loader.
 The `GOWA.update.ELF` filename also lets the runner select the update's boot path automatically.
 The current source tree does not include a decryption tool or decryption constants. Keep the ELF
-and all generated files local. Existing installations with this ELF/link can continue to the next step.
+and all generated files local.
 
-### 3. Translate and build
+**With a local workbench.** If you keep the dumps in a workbench folder next to its own
+`extract_game.sh` (it lives outside this repository, beside `dump/`, `game/` and `tools/`), that one
+script does the whole step: it takes the single ISO and the optional PKG from `dump/` (or the paths
+given as arguments), extracts them into `game/`, decrypts the executables with the workbench's local
+tools, links `EBOOT.ELF` and prints sizes, SHA-1 and the tree of `game/`. Point `GOWA_GAME_DIR` at
+that `game/` folder.
 
 ```bash
-scripts/analyze.sh       # imports, ELF header, SPU images and the WWS job policy module -> analysis/
+./extract_game.sh                 # dump/ -> game/; refuses to overwrite an existing extraction
+./extract_game.sh --check         # compares game/ with what the dumps produce, without extracting
+./extract_game.sh --force         # redo disc/, update/ and the ELFs (analysis/ and hdd*/ stay)
+./extract_game.sh --help
+```
+
+### 4. Translate and build
+
+From the root of this repository, with `gowa-env.sh` loaded:
+
+```bash
+scripts/analyze.sh       # imports, ELF header, SPU images and the WWS job policy module -> $GOWA_GAME_DIR/analysis/
 scripts/lift.sh          # PPU -> out/, recompiled/
-python3 scripts/extract_jobmods_elf.py game/EBOOT.ELF --out analysis/jobmods
+python3 scripts/extract_jobmods_elf.py "$GOWA_GAME_DIR/EBOOT.ELF" --out "$GOWA_GAME_DIR/analysis/jobmods"
 scripts/lift_spu.sh      # SPU images and the WWS policy module -> spu/
-python3 ../ps3recomp/tools/lift_jobmods.py --jobmods analysis/jobmods \
+python3 "$PS3RECOMP_DIR/tools/lift_jobmods.py" --jobmods "$GOWA_GAME_DIR/analysis/jobmods" \
     --out spu --register spu/jobmods_register.c
 scripts/build.sh         # linux-vulkan preset by default (also linux-vulkan-debug, linux-null)
+```
+
+`scripts/build.sh` runs `cmake --preset linux-vulkan` and `cmake --build --preset linux-vulkan`.
+The same from scratch, by hand:
+
+```bash
+cmake --preset linux-vulkan                # or: -DPS3RECOMP_DIR=... -DGOWA_GAME_DIR=...
+cmake --build --preset linux-vulkan -j6
 ```
 
 Incremental builds afterwards: `cmake --build build/linux-vulkan -j<jobs>`, with a job count that
@@ -165,9 +217,10 @@ chosen at run time. Without translated fragments the SPU interpreter runs that c
 To translate them, run the game once with `SPU_PIC_CAPTURE=<file>`, then
 `python3 scripts/lift_spu_fragments.py <file> --overlay 210` and build again.
 
-All generated files stay out of git: `game/` (extracted dumps and decrypted ELFs), `out/` and
-`recompiled/` (translated PPU), `spu/` (translated SPU), `analysis/`, `build/`, `gamedata/` (saves
-and the virtual HDD) and `scratch/` (temporary files).
+Nothing derived from the game enters git. The game files, the decrypted ELFs and `analysis/` stay in
+`GOWA_GAME_DIR`, outside the repository. Inside it, git ignores `out/` and `recompiled/` (translated
+PPU), `spu/` (translated SPU), `build/`, `gamedata/` (saves), `scratch/` (temporary files) and
+`gowa-env.sh`.
 
 ## Playing
 
@@ -194,7 +247,8 @@ Settings live in `${XDG_CONFIG_HOME:-~/.config}/gowa-pc/` (`GOWA_CONFIG_DIR` cha
 
 ### Launcher
 
-- **Game:** installation status, save backup and restore (`gamedata/dev_hdd0/home/00000001/savedata`).
+- **Game:** installation status of the executable and of the files in `GOWA_GAME_DIR`, save backup and
+  restore (`gamedata/dev_hdd0/home/00000001/savedata`, inside this repository).
   Saves are copied before every run; a failed backup is logged and does not block the game. Restoring
   requires the game to be closed, asks for confirmation and backs up the current saves first.
 - **Graphics:** display mode (windowed, borderless, fullscreen), window size (1280×720, 1600×900,
