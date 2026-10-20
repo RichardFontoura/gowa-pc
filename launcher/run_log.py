@@ -158,14 +158,19 @@ class RunLog:
             self.metadata = {
                 'started_utc': stamp, 'command': command, 'cwd': str(port),
                 'platform': platform.platform(), 'cpu_count': os.cpu_count(),
-                'port_revision': revision(port), 'runtime_revision': revision(Path(port).parent / 'ps3recomp'),
+                'port_revision': revision(port),
+                'runtime_revision': revision(env['PS3RECOMP_DIR']) if env.get('PS3RECOMP_DIR') else 'unknown',
                 'environment_overrides': {k: env[k] for k in ENV_KEYS if k in env},
                 'timestamp_semantics': 'UTC and monotonic elapsed at launcher ingestion, not guest event time',
                 'directory': str(self.directory),
                 'artifacts': {},
             }
-            for name, path in (('executable', Path(port) / 'build' / env.get('PRESET', 'linux-vulkan') / 'GowAscensionRecomp'),
-                               ('elf', Path(port) / 'game/EBOOT.ELF')):
+            artifacts = [('executable', Path(port) / 'build' / env.get('PRESET', 'linux-vulkan') / 'GowAscensionRecomp')]
+            if env.get('GOWA_GAME_DIR'):
+                artifacts.append(('elf', Path(env['GOWA_GAME_DIR']) / 'EBOOT.ELF'))
+            else:
+                self.metadata['artifacts']['elf'] = {'path': None, 'stat_error': 'GOWA_GAME_DIR not set'}
+            for name, path in artifacts:
                 try:
                     stat = path.stat()
                     self.metadata['artifacts'][name] = {'path': str(path.resolve()), 'bytes': stat.st_size,

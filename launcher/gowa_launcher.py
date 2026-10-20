@@ -26,7 +26,7 @@ import game_ini
 from run_log import RunLog, PREFIX, classify
 from keynames import sdl_key_name, sdl_mouse_name
 from save_backup import backup, label as backup_label, list_backups, restore
-from settings import (PORT, CONFIG_FILE, CONFIG_DIR, GAME_INI, BACKUP_DIR, SAVEDATA_DIR, CONTROLS,
+from settings import (PORT, CONFIG_FILE, CONFIG_DIR, GAME_INI, BACKUP_DIR, SAVEDATA_DIR, GAME_DIR, CONTROLS,
                       PAD_NAMES, DIAGNOSTICS, PARALLEL_PRESETS, RESERVED_KEYS, load, save,
                       game_environment, game_command, tool_available, duplicate_bindings,
                       stick_conflicts, clear_shader_cache, SHADER_CACHE_DIR)
@@ -338,10 +338,14 @@ class Launcher:
         the savedata folder.
         """
         f =self.page('Jogo', 'Estado da instalação e backups dos saves.')
-        for title, path in (('Executável', PORT / 'build/linux-vulkan/GowAscensionRecomp'),
-                            ('Jogo', PORT / 'game/EBOOT.ELF'), ('Disco', PORT / 'game/disc/PS3_GAME'),
-                            ('Atualização', PORT / 'game/update')):
+        paths = [('Executável', PORT / 'build/linux-vulkan/GowAscensionRecomp')]
+        if GAME_DIR:
+            paths += [('Jogo', GAME_DIR / 'EBOOT.ELF'), ('Disco', GAME_DIR / 'disc/PS3_GAME'),
+                      ('Atualização', GAME_DIR / 'update')]
+        for title, path in paths:
             self.note(f, f'{title}: {"encontrado" if path.exists() else "ausente"}\n{path}')
+        if not GAME_DIR:
+            self.note(f, 'Jogo: GOWA_GAME_DIR não definido (veja gowa-env.example.sh)')
         self.note(f, 'Esta versão usa a instalação já extraída. O assistente de importação será adicionado depois.')
         self.section(f, 'Saves')
         self.note(f, f'Antes de cada execução o launcher copia os saves para {BACKUP_DIR} e guarda as '

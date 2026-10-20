@@ -34,6 +34,7 @@ SHADER_CACHE_DIR = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cach
 SHADER_CACHE_FILES = ('pipelines.vkcache', 'pipelines.manifest')
 # The game's save data inside the port's virtual dev_hdd0 tree.
 SAVEDATA_DIR = PORT / 'gamedata/dev_hdd0/home/00000001/savedata'
+GAME_DIR = Path(os.environ['GOWA_GAME_DIR']) if os.environ.get('GOWA_GAME_DIR') else None
 # Current settings.json schema version; version 1 files are upgraded by migrate().
 VERSION = 2
 # One row per game button: (id, label shown in the UI, default keys joined by '|',
