@@ -123,6 +123,7 @@ set(PS3RECOMP_SCAFFOLD
     "${PS3RECOMP_DIR}/runtime/ppu/ppu_hle.cpp"
     "${PS3RECOMP_DIR}/runtime/ppu/ppu_fs.cpp"
     "${PS3RECOMP_DIR}/runtime/ppu/ppu_sysprx.cpp"
+    "${PS3RECOMP_DIR}/runtime/ppu/ppu_mem_fast.c"
 )
 
 # ---------------------------------------------------------------------------
@@ -144,6 +145,7 @@ set(PORT_SPU_MARCH "x86-64-v3" CACHE STRING
     "-march for the lifted SPU sources (x86-64-v2 for CPUs without AVX2/FMA)")
 set(PORT_PPU_MARCH "x86-64-v3" CACHE STRING
     "-march for the lifted PPU sources (x86-64-v2 for CPUs without AVX2/FMA; empty for the compiler default)")
+option(PORT_PPU_INLINE_MEM "Inline the guest memory accesses of the lifted PPU sources (ppu_mem_inline.h)" ON)
 
 set(SPU_SOURCES "")
 if(PORT_ENABLE_SPU)
@@ -305,6 +307,9 @@ else()
     endif()
     set_source_files_properties(${RECOMP_SOURCES} PROPERTIES
         COMPILE_OPTIONS "${PPU_RECOMP_OPTIONS}")
+endif()
+if(PORT_PPU_INLINE_MEM)
+    set_property(SOURCE ${RECOMP_SOURCES} APPEND PROPERTY COMPILE_DEFINITIONS PPU_MEM_INLINE=1)
 endif()
 
 # ---------------------------------------------------------------------------

@@ -78,6 +78,7 @@ void     ppu_sysprx_register(void);           /* boot-critical CRT (sys_initiali
 void     ppu_fs_register(void);               /* cellFs over the real game directory */
 void     lv2_init_syscalls(void);             /* the lv2 syscall table */
 int      ppu_run(uint32_t entry_opd, uint32_t stack_top);
+void     ppu_mem_fast_init(void);
 void     cellGame_init_from_paramsfo(const char* sfo_path);
 
 /* This project's own: load whatever real system PRX modules the title needs
@@ -452,6 +453,7 @@ int main(int argc, char** argv)
         fprintf(stderr, "ERROR: could not allocate the guest address space\n");
         return 1;
     }
+    ppu_mem_fast_init();
 
     uint32_t entry = ppu_load_elf(argv[1]);
     if (!entry) {
