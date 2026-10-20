@@ -150,6 +150,31 @@ void spu_img_restore(spu_context* ctx, int32_t saved_img)
     note(ctx, EV_IMG, (uint32_t)saved_img, 0);
 }
 
+lifted_fn spu_ibf_take(spu_context* ctx, uint32_t target)
+{
+    (void)ctx; (void)target;
+    return 0;
+}
+
+lifted_fn spu_ibf_take_return(spu_context* ctx, uint32_t target)
+{
+    (void)ctx; (void)target;
+    return 0;
+}
+
+lifted_fn spu_ibf_resolve_call(spu_context* ctx)
+{
+    (void)ctx;
+    return 0;
+}
+
+static void forget_ibf(spu_context* ctx)
+{
+    ctx->ibf_ret_n = 0;
+    memset(ctx->ibf_ret_depth, 0, sizeof ctx->ibf_ret_depth);
+    memset(ctx->ibf_ret_pc, 0, sizeof ctx->ibf_ret_pc);
+}
+
 static const void* twin_of(const void* fn)
 {
     for (unsigned i = 0; i < g_pair_count; i++)
@@ -254,6 +279,8 @@ static int check_function(unsigned index, unsigned trials, unsigned* inconclusiv
             continue;
         }
         g_orig.ls = g_twin.ls = 0;
+        forget_ibf(&g_orig);
+        forget_ibf(&g_twin);
         const char* what = 0;
         if (end_orig != end_twin) what = "end kind";
         else if (memcmp(g_orig.gpr, g_twin.gpr, sizeof g_orig.gpr) != 0) what = "registers";
