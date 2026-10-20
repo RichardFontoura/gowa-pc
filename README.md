@@ -296,6 +296,20 @@ Both keys are reserved and cannot be remapped.
 WASD is the left stick and the arrow keys the right stick. Keyboard, mouse and the first SDL gamepad
 share port 0, and losing window focus releases all input. Remapping takes effect on the next run.
 
+### Measuring
+
+- **A/B in one run:** `PS3_AB=<switch>[,<switch>...]` (or `all`) alternates phases of `PS3_AB_SEC`
+  seconds (10) with the switches on (A) and off (B); the `[AB]` lines of the log give each phase's
+  guest frame rate and, after each pair, the means of A and B and the paired difference. Switches:
+  `regcache`, `inline-mem`, `vertex-cache`, `vertex-threads`, `pic-rejoin`, `pm-stub`. Example:
+  `PS3_AB=vertex-cache,vertex-threads PS3_AB_SEC=15 scripts/run.sh`.
+- **Scripted runs into gameplay:** `tests/scene_bench.py` drives the menu and the first level with
+  timed keys (gameplay from about 645 s). The skip-intro mod shortens that:
+  `python3 launcher/game_options.py mods skip-intro` builds it and prints the `PS3_MODS` value, which
+  goes to the harness as `--env PS3_MODS=...`; the key times then have to move earlier. `PAD_SCRIPT`
+  (`<seconds>:<buttons>,...`, buttons as `CELL_PAD_CTRL_*`, e.g. CROSS `0x4000`) presses pad buttons
+  at fixed times without a window manager.
+
 ## How it works
 
 | Part | Where | What it does |

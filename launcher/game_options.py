@@ -1,6 +1,7 @@
 import hashlib
 import json
 from pathlib import Path
+import sys
 
 import psarc
 
@@ -188,3 +189,24 @@ def prepare(options, game_dir, savedata_dir, builtin_dir, user_dir, out_dir):
         env['PS3_MODS'] = ';'.join(str(f) for f in folders)
         lines.append('[launcher] mods: ' + ', '.join(m['name'] for m in enabled))
     return env, lines
+
+
+def main(argv):
+    if len(argv) < 3 or argv[1] != 'mods':
+        print('usage: game_options.py mods <mod id> [<mod id>...]  (prints the PS3_MODS value)', file=sys.stderr)
+        return 2
+    import settings
+    by_id = {m['id']: m for m in list_mods(settings.MODS_BUILTIN_DIR, settings.MODS_USER_DIR)}
+    missing = [i for i in argv[2:] if i not in by_id]
+    if missing:
+        print(f'mods desconhecidos: {", ".join(missing)}', file=sys.stderr)
+        return 1
+    folders, lines = compose_mods([by_id[i] for i in argv[2:]], settings.GAME_DIR, settings.MODS_GENERATED_DIR)
+    for line in lines:
+        print(line, file=sys.stderr)
+    print(';'.join(str(f) for f in folders))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv))
