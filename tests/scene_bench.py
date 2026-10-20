@@ -137,7 +137,7 @@ def main():
     parser.add_argument('--perf-freq', default='999')
     parser.add_argument('--perf-bin', default=os.environ.get('GOWA_PERF', 'perf'))
     parser.add_argument('--stall', type=float, default=90)
-    parser.add_argument('--ps3recomp', default=os.environ.get('PS3RECOMP'))
+    parser.add_argument('--ps3recomp', default=os.environ.get('PS3RECOMP_DIR'))
     args = parser.parse_args()
     out = Path(args.out).resolve()
     exe = str(Path(args.exe).resolve())
@@ -152,7 +152,7 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     meta = dict(perf=args.perf, exe=exe, exe_sha256=sha256(exe), port=str(PORT), port_rev=git_rev(PORT),
                 ps3recomp=args.ps3recomp, ps3recomp_rev=git_rev(args.ps3recomp) if args.ps3recomp else None,
-                elf_sha256=sha256(PORT / 'game/EBOOT.ELF'), xdg_cache_home=os.environ.get('XDG_CACHE_HOME'),
+                elf_sha256=sha256(Path(os.environ['GOWA_GAME_DIR']) / 'EBOOT.ELF') if os.environ.get('GOWA_GAME_DIR') else None, xdg_cache_home=os.environ.get('XDG_CACHE_HOME'),
                 env=env, seconds=args.seconds, stall_s=args.stall, others_at_start=other_games(exe),
                 loadavg_start=Path('/proc/loadavg').read_text().split()[:3], started=time.strftime('%F %T'))
     bench = subprocess.Popen(['xvfb-run', '-a', '-s', '-screen 0 1440x900x24', sys.executable, '-W', 'ignore',

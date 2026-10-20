@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 PORT = Path(__file__).resolve().parents[1]
-TOOLKIT = Path(os.environ.get('PS3RECOMP', PORT.parent / 'ps3recomp')).resolve()
+TOOLKIT = Path(os.environ.get('PS3RECOMP_DIR') or sys.exit('error: PS3RECOMP_DIR is not set; source gowa-env.sh')).resolve()
 FLAGS = ['-std=gnu17', '-O2', '-march=x86-64-v3', '-ffp-contract=off', '-DSPU_LS_NO_PROBES', '-w']
 DATA_LO = 0x30000
 SUMMARY = re.compile(r'SUMMARY region=\d+ entries_pass=(\d+) entries_fail=(\d+) entries_without_valid_case=(\d+) entries_crash=(\d+)')

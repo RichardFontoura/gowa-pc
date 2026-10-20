@@ -13,8 +13,6 @@
 #         constructor at startup. Images already lifted are reused unless
 #         --relift is passed. Run build.sh afterwards so CMake configure picks
 #         up the new files.
-#
-# Environment: PS3RECOMP (see common.sh).
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 images="$ANALYSIS/spu_images"

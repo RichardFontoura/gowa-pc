@@ -28,7 +28,8 @@ import subprocess
 import sys
 
 PORT = Path(__file__).resolve().parents[1]
-TOOLS = Path(os.environ.get('PS3RECOMP', PORT.parent / 'ps3recomp')).resolve() / 'tools'
+TOOLS = Path(os.environ.get('PS3RECOMP_DIR') or sys.exit('error: PS3RECOMP_DIR is not set; source gowa-env.sh')).resolve() / 'tools'
+GAME_DIR = os.environ.get('GOWA_GAME_DIR')
 
 
 def locate(elf, blob):
@@ -105,7 +106,7 @@ def main():
     """
     parser = argparse.ArgumentParser(description='Lift the SPU code fragments jobs copy to runtime-chosen local-store addresses, from SPU_PIC_CAPTURE files, as position-independent images.')
     parser.add_argument('captures', type=Path, nargs='+')
-    parser.add_argument('--elf', type=Path, default=PORT / 'game' / 'GOWA.update.ELF')
+    parser.add_argument('--elf', type=Path, default=GAME_DIR and Path(GAME_DIR) / 'GOWA.update.ELF', required=not GAME_DIR)
     parser.add_argument('--name', default='spu_pic')
     parser.add_argument('--out', type=Path, default=PORT / 'spu')
     parser.add_argument('--margin', type=lambda x: int(x, 0), default=0x800)

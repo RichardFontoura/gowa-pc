@@ -14,8 +14,6 @@
 #
 # Input:  user-supplied PPU ELF (see README.md, "Prepare the game files").
 # Output: out/ and recompiled/. Rebuild afterwards with build.sh.
-#
-# Environment: PS3RECOMP (see common.sh).
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 elf="${1:-$ELF}"

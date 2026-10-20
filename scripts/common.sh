@@ -6,8 +6,6 @@
 # paths and functions below.
 #
 # Environment variables honoured:
-#   PS3RECOMP       path to the ps3recomp checkout on the gowa-fixes branch
-#                   (default: ../ps3recomp, next to this repository).
 #   GOWA_PYTHON     Python interpreter with ps3recomp's requirements
 #                   installed (default: python3 from PATH, e.g. an activated
 #                   virtualenv).
@@ -22,9 +20,7 @@ set -euo pipefail
 
 # Root of this repository (the parent of scripts/).
 PORT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# ps3recomp checkout (gowa-fixes branch) providing tools/*.py, the runtime
-# and the HLE libraries.
-PS3RECOMP="${PS3RECOMP:-$(dirname "$PORT_DIR")/ps3recomp}"
+PS3RECOMP_DIR="${PS3RECOMP_DIR:-}"
 # Python interpreter with ps3recomp's requirements (see header above).
 PY="${GOWA_PYTHON:-python3}"
 # Optional directory with the game dumps (disc ISO and update PKG), never modified.
@@ -32,8 +28,7 @@ DUMPS="${GOWA_DUMPS:-}"
 # Title ID of the game; names the update directory under /dev_hdd0/game.
 TITLE_ID="BCUS98232"
 
-# Everything extracted from or derived from the game lives under game/.
-GAME="$PORT_DIR/game"
+GAME="${GOWA_GAME_DIR:-}"
 # Extracted disc contents (contains PS3_GAME/), mounted as /dev_bdvd.
 DISC="$GAME/disc"
 # Extracted update package contents (PARAM.SFO, USRDIR/...).
@@ -48,14 +43,10 @@ ELF="$GAME/EBOOT.ELF"
 OUT="$PORT_DIR/out"
 # Generated PPU C/C++ sources compiled into the executable.
 RECOMP="$PORT_DIR/recompiled"
-# Analysis artefacts: ELF/import JSON, SPU images, hang dumps.
-ANALYSIS="$PORT_DIR/analysis"
+ANALYSIS="$GAME/analysis"
 
-# Run a ps3recomp Python tool with $PY.
-# Arguments: $1 = tool name (file stem in $PS3RECOMP/tools, without .py);
-#            remaining arguments are passed to the tool unchanged.
 tool() {
-    "$PY" "$PS3RECOMP/tools/$1.py" "${@:2}"
+    "$PY" "$PS3RECOMP_DIR/tools/$1.py" "${@:2}"
 }
 
 # Print the path of the first file in $GOWA_DUMPS (searched at most two
@@ -115,3 +106,11 @@ die() {
     echo "erro: $*" >&2
     exit 1
 }
+
+require_dir() {
+    [[ -n "${!1:-}" ]] || die "$1 não definido; copie gowa-env.example.sh para gowa-env.sh, preencha e carregue com source"
+    [[ -d "${!1}" ]] || die "$1=${!1} não existe ou não é uma pasta; corrija em gowa-env.sh"
+}
+
+require_dir PS3RECOMP_DIR
+require_dir GOWA_GAME_DIR

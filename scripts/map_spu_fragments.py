@@ -2,10 +2,12 @@
 import argparse
 import collections
 import json
+import os
 import re
 from pathlib import Path
 
 PORT = Path(__file__).resolve().parents[1]
+GAME_DIR = os.environ.get('GOWA_GAME_DIR')
 STAT = re.compile(r'\[img=(\d+) ovl=(\d+) pc=0x([0-9A-F]+) lr=0x([0-9A-F]+) n=(\d+) steps=(\d+) code=([0-9A-F]+)\]')
 ENTRY = re.compile(r'\{ 0x([0-9A-F]+)u, 0x([0-9A-F]+)u, 0x([0-9A-F]+)u, (\w+) \}')
 ELF_FILE_TO_EA = 0x10000
@@ -124,7 +126,7 @@ def main():
                                      epilog=EPILOG, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('capture', type=Path)
     parser.add_argument('log', type=Path)
-    parser.add_argument('--elf', type=Path, default=PORT / 'game' / 'GOWA.update.ELF')
+    parser.add_argument('--elf', type=Path, default=GAME_DIR and Path(GAME_DIR) / 'GOWA.update.ELF', required=not GAME_DIR)
     parser.add_argument('--spu', type=Path, default=PORT / 'spu')
     parser.add_argument('--logpos', type=Path)
     parser.add_argument('--window', type=lambda s: tuple(float(x) for x in s.split(':')))

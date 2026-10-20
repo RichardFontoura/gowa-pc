@@ -7,8 +7,6 @@
 #
 # Input:  update PKG (left untouched).
 # Output: game/update/ (PARAM.SFO, USRDIR/EBOOT.BIN, USRDIR/GOWA.SELF, ...).
-#
-# Environment: PS3RECOMP, GOWA_PYTHON, GOWA_DUMPS (see common.sh).
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 pkg="${1:-$(find_dump '*.pkg')}"

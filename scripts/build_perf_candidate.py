@@ -28,7 +28,7 @@ import subprocess
 import sys
 
 PORT = Path(__file__).resolve().parents[1]
-SDK = Path(os.environ.get("PS3RECOMP", PORT.parent / "ps3recomp")).resolve()
+SDK = Path(os.environ.get("PS3RECOMP_DIR") or sys.exit("error: PS3RECOMP_DIR is not set; source gowa-env.sh")).resolve()
 # Shared build tree: only its Ninja recipes, compile_commands.json and link
 # inputs are read; nothing is built or written there.
 BUILD = PORT / "build/linux-vulkan"

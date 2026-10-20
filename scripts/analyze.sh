@@ -16,8 +16,6 @@
 # cut from a fixed file offset of the patch 1.12 ELF (0x3000 bytes at 0x797B00,
 # virtual address 0x007A7B00) and wrapped into an SPU ELF loaded and entered at
 # local-store address 0xA00 so lift_spu.sh can lift it like the other images.
-#
-# Environment: PS3RECOMP (see common.sh).
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 elf="${1:-$ELF}"
