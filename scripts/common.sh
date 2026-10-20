@@ -100,6 +100,15 @@ setup_vfs_env() {
     echo "bdvd=$PS3_VFS_ROOT hdd0=${PS3_HDD0_ROOT:-<nenhum>} hdd1=$PS3_HDD1_ROOT boot=${PS3_BOOT_PATH:-<padrão>} flash=${PS3_DEV_FLASH:-<nenhum>}" >&2
 }
 
+auto_kern_threads() {
+    local cpus lanes
+    cpus="$(nproc 2>/dev/null || echo 16)"
+    lanes=$(( cpus - 6 ))
+    (( lanes > 6 )) && lanes=6
+    (( lanes < 1 )) && lanes=1
+    echo "$lanes"
+}
+
 # Print "erro: <message>" on stderr and exit with status 1.
 # Arguments: the message words.
 die() {

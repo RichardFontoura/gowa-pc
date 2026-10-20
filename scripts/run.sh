@@ -28,7 +28,6 @@
 #                               pacing is active (0 disables pacing).
 #   GCM_FLIP_PACE_WINDOW=3      number of flips of a pacing window to which
 #                               GCM_FLIP_MIN_MS applies (0 = every flip).
-#   SPURS_KERN_THREADS=6        host threads polling SPURS workloads.
 #   SPURS_KERN_PARALLEL=7,13,14,15,16
 #                               comma-separated workload IDs that each get a
 #                               polling thread of their own; the rest share the
@@ -52,7 +51,7 @@ export GCM_SEMA_ACQUIRE="${GCM_SEMA_ACQUIRE:-1}"
 export GCM_PARK_RESYNC_MS="${GCM_PARK_RESYNC_MS:-2000000000}"
 export GCM_FLIP_MIN_MS="${GCM_FLIP_MIN_MS:-250}"
 export GCM_FLIP_PACE_WINDOW="${GCM_FLIP_PACE_WINDOW:-3}"
-export SPURS_KERN_THREADS="${SPURS_KERN_THREADS:-6}"
+export SPURS_KERN_THREADS="${SPURS_KERN_THREADS:-$(auto_kern_threads)}"
 export SPURS_KERN_PARALLEL="${SPURS_KERN_PARALLEL-7,13,14,15,16}"
 export SPURS_KERN_BUSY_RERUN="${SPURS_KERN_BUSY_RERUN:-1}"
 export SPURS_KERN_IDLE_SHIFT="${SPURS_KERN_IDLE_SHIFT:-0}"

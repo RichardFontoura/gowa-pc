@@ -270,7 +270,8 @@ Settings live in `${XDG_CONFIG_HOME:-~/.config}/gowa-pc/` (`GOWA_CONFIG_DIR` cha
 - **Diagnostics:** `RSX_FRAME_CSV`, `RSX_VK_TEXTURE_COMPUTE`, `RSX_VK_RAW_TEXTURES`,
   `RSX_TEX_HASH_FULL`, `VDEC_PERF`, `SPURS_KERN_THREADS`, `SPURS_KERN_PARALLEL` and `GCM_FLIP_MIN_MS`.
   Only values that differ from the `scripts/run.sh` defaults are exported; a variable already set in
-  the terminal wins.
+  the terminal wins. Without one, `run.sh` picks `SPURS_KERN_THREADS` from the CPU: logical CPUs minus
+  6, between 1 and 6.
 - **Log:** the last 6000 lines with errors and gaps highlighted, counters, copy, clear and open
   folder. Clearing the view never deletes the per-run history.
 
