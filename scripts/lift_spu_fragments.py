@@ -33,6 +33,7 @@ TOOLS = Path(os.environ.get('PS3RECOMP_DIR') or sys.exit('error: PS3RECOMP_DIR i
 GAME_DIR = os.environ.get('GOWA_GAME_DIR')
 ELF_FILE_TO_EA = 0x10000
 LOCAL_STORE_CODE_MAX = 0x3F000
+FRAGMENT_IMAGE = 1
 
 
 def locate(elf, blob):
@@ -46,7 +47,7 @@ def locate(elf, blob):
         start = i + 1
 
 
-def lift_region(elf, lo, hi, seeds, name, out):
+def lift_region(elf, lo, hi, seeds, name, out, image_id=0):
     """Lift ``elf[lo:hi]`` as a position-independent SPU image.
 
     Wraps the region in a temporary SPU ELF based at 0, runs spu_lifter in PIC
@@ -90,7 +91,7 @@ def lift_region(elf, lo, hi, seeds, name, out):
         f'__attribute__((constructor)) static void {prefix}register(void)',
         '{',
         f'    spu_pic_register({prefix}pic_functions, {prefix}pic_function_count, {prefix}region, '
-        f'{len(region)}u, 0);',
+        f'{len(region)}u, {image_id});',
         '}',
         '',
     ]
@@ -122,7 +123,7 @@ def lift_fragments(elf, fragments, found, name, out):
             print(f'skipping fragment {fragment["ea"]}: outside the executable, misaligned or larger than a local store')
             continue
         seeds = [0] + sorted(off - lo for off in found if lo < off < hi)
-        lift_region(elf, lo, hi, seeds, f'{name}_frag_{lo:06X}', out)
+        lift_region(elf, lo, hi, seeds, f'{name}_frag_{lo:06X}', out, FRAGMENT_IMAGE)
 
 
 def main():

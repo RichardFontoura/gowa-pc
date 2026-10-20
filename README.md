@@ -318,7 +318,8 @@ share port 0, and losing window focus releases all input. Remapping takes effect
   (`RSX_ENGINE_VERTEX_CACHE_STATS=1` prints its counters); vertex worker threads
   `RSX_ENGINE_VERTEX_THREADS=0`; sRGB output `RSX_ENGINE_SRGB=0`; texture gamma
   `RSX_ENGINE_TEX_GAMMA=0`; EXP_TEX `RSX_ENGINE_EXP_TEX=0`; perspective-correct texture coordinates
-  `RSX_ENGINE_PERSP_CORR=0`; shadow compare `RSX_ENGINE_SHADOW=0`. The PPU `-march` is
+  `RSX_ENGINE_PERSP_CORR=0`; shadow compare `RSX_ENGINE_SHADOW=0`; TEX8/TEX9 fragment inputs
+  `RSX_ENGINE_TC89=0`; the fragment-by-fragment PIC lifts `SPU_PIC_FRAGMENTS=0`. The PPU `-march` is
   `-DPORT_PPU_MARCH=` (empty for the compiler default).
 
 ## How it works
