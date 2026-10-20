@@ -19,6 +19,7 @@ import shutil
 import tempfile
 
 import game_ini
+import game_options
 
 # Root of the port repository (the parent of launcher/).
 PORT = Path(__file__).resolve().parent.parent
@@ -35,6 +36,11 @@ SHADER_CACHE_FILES = ('pipelines.vkcache', 'pipelines.manifest')
 # The game's save data inside the port's virtual dev_hdd0 tree.
 SAVEDATA_DIR = PORT / 'gamedata/dev_hdd0/home/00000001/savedata'
 GAME_DIR = Path(os.environ['GOWA_GAME_DIR']) if os.environ.get('GOWA_GAME_DIR') else None
+MODS_BUILTIN_DIR = PORT / 'mods'
+MODS_USER_DIR = CONFIG_DIR / 'mods'
+MODS_GENERATED_DIR = CONFIG_DIR / 'mods-generated'
+GAME_OPTIONS = {'language': 'auto', 'enter_button': 'cross', 'mods': []}
+MOD_ID = re.compile(r'^[^/\\;]+$')
 # Current settings.json schema version; version 1 files are upgraded by migrate().
 VERSION = 2
 # One row per game button: (id, label shown in the UI, default keys joined by '|',
@@ -85,7 +91,8 @@ DIAGNOSTICS = {'frame_csv': False, 'texture_compute': True, 'raw_textures': True
                'shader_cache': True, 'async_shaders': True, 'shader_warmup': True}
 DEFAULTS = {'version': VERSION, 'pad_style': 'playstation', 'keyboard': True, 'rumble': True,
             'stick_deadzone': 7849, 'mangohud': False, 'gamemode': False,
-            'diagnostics': copy.deepcopy(DIAGNOSTICS), 'controls': {'key': {}, 'pad': {}}}
+            'diagnostics': copy.deepcopy(DIAGNOSTICS), 'controls': {'key': {}, 'pad': {}},
+            'game': copy.deepcopy(GAME_OPTIONS)}
 # Comma-separated list of non-negative integers, or the empty string.
 PARALLEL = re.compile(r'^([0-9]+(,[0-9]+)*)?$')
 
@@ -218,6 +225,20 @@ def validate(data):
     if not PARALLEL.match(parallel) or any(int(w) > 31 for w in filter(None, parallel.split(','))):
         raise ValueError('Workloads paralelos: use números de 0 a 31 separados por vírgula, ou deixe vazio.')
     diagnostics['kern_parallel'] = parallel
+    game = result['game']
+    if not isinstance(game, dict) or set(game) - set(GAME_OPTIONS):
+        raise ValueError('Opções de jogo inválidas.')
+    result['game'] = game = {**copy.deepcopy(GAME_OPTIONS), **game}
+    language = game['language']
+    if not isinstance(language, str) or not (language == 'auto' or (
+            language.isdigit() and int(language) <= game_options.CONSOLE_LANGUAGE_MAX)):
+        raise ValueError('Idioma inválido.')
+    if game['enter_button'] not in game_options.ENTER_BUTTONS:
+        raise ValueError('Botão de confirmar inválido.')
+    mods = game['mods']
+    if not isinstance(mods, list) or not all(isinstance(m, str) and MOD_ID.match(m) for m in mods) \
+            or len(set(mods)) != len(mods):
+        raise ValueError('Lista de mods inválida.')
     controls = result['controls']
     if not isinstance(controls, dict) or set(controls) - {'key', 'pad'}:
         raise ValueError('Mapeamento de controles inválido.')

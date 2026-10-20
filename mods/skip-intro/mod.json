@@ -1,0 +1,9 @@
+{
+  "name": "Pular intro",
+  "description": "Vai direto ao carregamento, sem as telas de abertura (avisos e logos). A receita troca a lista de telas que o jogo lê (GAME.PSARC: /INTRO/BOOT_BCUS98232.TXT) por uma vazia; o arquivo é gerado a partir do seu disco e nada do jogo vem com o mod.",
+  "psarc_patches": {
+    "GAME.PSARC": {
+      "/INTRO/BOOT_BCUS98232.TXT": {"text": ""}
+    }
+  }
+}

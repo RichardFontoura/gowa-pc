@@ -23,13 +23,15 @@ import sys
 from pathlib import Path
 
 import game_ini
+import game_options
 from run_log import RunLog, PREFIX, classify
 from keynames import sdl_key_name, sdl_mouse_name
 from save_backup import backup, label as backup_label, list_backups, restore
 from settings import (PORT, CONFIG_FILE, CONFIG_DIR, GAME_INI, BACKUP_DIR, SAVEDATA_DIR, GAME_DIR, CONTROLS,
                       PAD_NAMES, DIAGNOSTICS, PARALLEL_PRESETS, RESERVED_KEYS, load, save,
                       game_environment, game_command, tool_available, duplicate_bindings,
-                      stick_conflicts, clear_shader_cache, SHADER_CACHE_DIR)
+                      stick_conflicts, clear_shader_cache, SHADER_CACHE_DIR, MODS_BUILTIN_DIR,
+                      MODS_USER_DIR, MODS_GENERATED_DIR)
 
 # Color palette of the window.
 BG, PANEL, CARD, LINE = '#0d0b0b', '#161212', '#1d1717', '#2a2222'
@@ -108,6 +110,14 @@ def backup_saves():
     return '[launcher] sem saves para copiar'
 
 
+def prepare_game(data, env):
+    extra, lines = game_options.prepare(data['game'], GAME_DIR, SAVEDATA_DIR, MODS_BUILTIN_DIR, MODS_USER_DIR,
+                                        MODS_GENERATED_DIR)
+    for var, value in extra.items():
+        env.setdefault(var, value)
+    return lines
+
+
 class Launcher:
     """The launcher window: settings pages, save backups and the game run.
 
@@ -145,6 +155,7 @@ class Launcher:
         self.ini = game_ini.read(GAME_INI)
         self.vars, self.key_vars, self.pad_vars, self.pad_boxes = {}, {}, {}, {}
         self.ini_vars, self.item_vars, self.diag_vars = {}, {}, {}
+        self.game_vars, self.mod_vars = {}, {}
         self.backup_names = []
         root.title('God of War: Ascension (PC)')
         root.configure(bg=BG)
@@ -361,6 +372,38 @@ class Launcher:
         self.ttk.Button(row, text='Abrir pasta de saves',
                         command=lambda: self.open_folder(SAVEDATA_DIR)).pack(side='left', padx=4)
         self.refresh_backups()
+        self.build_language_and_mods(f)
+
+    def build_language_and_mods(self, f):
+        game = self.app['game']
+        mods = game_options.list_mods(MODS_BUILTIN_DIR, MODS_USER_DIR)
+        enabled_dirs = [m['path'] for m in mods if m['id'] in game['mods']]
+        languages = {'auto': 'Do console (English US)'}
+        languages.update({str(lang): name for lang, name in game_options.available_languages(GAME_DIR, enabled_dirs)})
+        self.section(f, 'Idioma')
+        self.game_vars['language'] = self.tk.StringVar(value=game['language'])
+        self.choice(f, 'Idioma do jogo', self.game_vars['language'], languages)
+        self.game_vars['enter_button'] = self.tk.StringVar(value=game['enter_button'])
+        self.choice(f, 'Botão de confirmar', self.game_vars['enter_button'],
+                    {'cross': 'X confirma', 'circle': 'O confirma'})
+        self.note(f, 'Só aparecem os idiomas cujos arquivos estão no disco ou num mod ligado. O jogo guarda o '
+                     'idioma no save de sistema; antes de cada partida o launcher ajusta esse save para o idioma '
+                     'escolhido (o backup dos saves é feito antes).')
+        self.section(f, 'Mods')
+        self.mod_order = [m['id'] for m in mods]
+        for mod in mods:
+            self.mod_vars[mod['id']] = self.tk.BooleanVar(value=mod['id'] in game['mods'])
+            origin = 'incluído' if mod['builtin'] else 'seu'
+            self.check(f, f'{mod["name"]} ({origin})', self.mod_vars[mod['id']])
+            if mod['description']:
+                self.note(f, mod['description'])
+        if not mods:
+            self.note(f, 'Nenhum mod encontrado.')
+        self.note(f, f'Um mod é uma pasta que espelha USRDIR (os arquivos dela substituem os do jogo) e/ou um '
+                     f'mod.json com receitas para arquivos dentro dos .PSARC. O primeiro da lista vence. Seus mods: '
+                     f'{MODS_USER_DIR}; os arquivos gerados pelas receitas ficam em {MODS_GENERATED_DIR}.')
+        self.ttk.Button(f, text='Abrir pasta de mods',
+                        command=lambda: self.open_folder(MODS_USER_DIR)).pack(anchor='w', pady=4)
 
     def build_graphics(self):
         """Create the "Gráficos" page, which edits ``game.ini`` options.
@@ -809,6 +852,10 @@ class Launcher:
             raise ValueError('Zona morta, threads do kernel e ritmo do MLAA precisam ser números inteiros.')
         data['diagnostics'] = diagnostics
         data['controls'] = {'key': self.current_keys(), 'pad': dict(self.pad_vars)}
+        if self.game_vars:
+            data['game'] = {'language': self.game_vars['language'].get(),
+                            'enter_button': self.game_vars['enter_button'].get(),
+                            'mods': [i for i in self.mod_order if self.mod_vars[i].get()]}
         return data
 
     def collect_ini(self):
@@ -864,6 +911,7 @@ class Launcher:
         try:
             env = game_environment(self.app, ini_path=GAME_INI)
             log_lines.append(backup_saves())
+            log_lines += prepare_game(self.app, env)
             command = game_command(self.app)
             log_lines.append('[launcher] ' + ' '.join(command))
             self.run_log = RunLog(CONFIG_DIR, PORT, command, env, log_lines)
@@ -1020,6 +1068,8 @@ def main():
             data = load()
             env = game_environment(data)
             print(backup_saves(), file=sys.stderr)
+            for line in prepare_game(data, env):
+                print(line, file=sys.stderr)
             command = game_command(data)
             os.chdir(PORT)
             os.execvpe(command[0], command, env)

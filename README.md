@@ -256,6 +256,12 @@ Settings live in `${XDG_CONFIG_HOME:-~/.config}/gowa-pc/` (`GOWA_CONFIG_DIR` cha
   restore (`gamedata/dev_hdd0/home/00000001/savedata`, inside this repository).
   Saves are copied before every run; a failed backup is logged and does not block the game. Restoring
   requires the game to be closed, asks for confirmation and backs up the current saves first.
+  The same page picks the game language (the languages whose archives are on the disc, the update or
+  an enabled mod; this dump's disc has English and Russian), the confirm button and the mods. A mod is
+  a folder that mirrors `USRDIR` and/or a `mod.json` with recipes for files inside the `.PSARC`
+  archives; the launcher builds the patched archives from your own files into
+  `~/.config/gowa-pc/mods-generated/`. Included: **Pular intro** (skips the opening screens). Your
+  mods go in `~/.config/gowa-pc/mods/`. Switches: `PS3_SYS_LANG`, `PS3_ENTER_BUTTON`, `PS3_MODS`.
 - **Graphics:** display mode (windowed, borderless, fullscreen), window size (1280×720, 1600×900,
   1920×1080 or the monitor), VSync and the FPS counter (corner, scale, opacity and items), all stored
   in `game.ini`. MangoHud and GameMode prefix the command and are disabled when not installed.
