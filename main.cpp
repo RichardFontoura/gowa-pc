@@ -43,6 +43,7 @@
  * passthrough to <windows.h>; off Windows the toolkit's shim supplies the same
  * names over pthreads and mmap, so the call sites below are written once. */
 #include "win32_compat.h"
+#include "ps3_ab.h"
 
 #include <chrono>
 #include <stdint.h>
@@ -79,6 +80,12 @@ void     ppu_fs_register(void);               /* cellFs over the real game direc
 void     lv2_init_syscalls(void);             /* the lv2 syscall table */
 int      ppu_run(uint32_t entry_opd, uint32_t stack_top);
 void     ppu_mem_fast_init(void);
+void     ppu_mem_fast_set_enabled(int on);
+void     spu_rc_set_enabled(int on);
+void     spu_pic_rejoin_set_enabled(int on);
+void     spu_pm_stub_set_enabled(int on);
+void     rsx_draw_engine_set_vertex_cache_enabled(int on);
+void     rsx_draw_engine_set_vertex_threads_enabled(int on);
 void     cellGame_init_from_paramsfo(const char* sfo_path);
 
 /* This project's own: load whatever real system PRX modules the title needs
@@ -114,6 +121,15 @@ int      cellGcm_take_flip_pending(void);
 void     cellGcm_rsx_process_fifo(void);      /* drain get -> put */
 unsigned cellGcm_flip_request_count(void);
 }
+
+static const ps3_ab_switch k_ab_switches[] = {
+    { "regcache", spu_rc_set_enabled },
+    { "inline-mem", ppu_mem_fast_set_enabled },
+    { "vertex-cache", rsx_draw_engine_set_vertex_cache_enabled },
+    { "vertex-threads", rsx_draw_engine_set_vertex_threads_enabled },
+    { "pic-rejoin", spu_pic_rejoin_set_enabled },
+    { "pm-stub", spu_pm_stub_set_enabled },
+};
 
 #if defined(_WIN32)
 extern "C" int  rsx_d3d12_backend_init(uint32_t w, uint32_t h, const char* title);
@@ -454,6 +470,7 @@ int main(int argc, char** argv)
         return 1;
     }
     ppu_mem_fast_init();
+    ps3_ab_start(k_ab_switches, sizeof k_ab_switches / sizeof k_ab_switches[0], cellGcm_flip_request_count);
 
     uint32_t entry = ppu_load_elf(argv[1]);
     if (!entry) {
