@@ -309,6 +309,17 @@ share port 0, and losing window focus releases all input. Remapping takes effect
   goes to the harness as `--env PS3_MODS=...`; the key times then have to move earlier. `PAD_SCRIPT`
   (`<seconds>:<buttons>,...`, buttons as `CELL_PAD_CTRL_*`, e.g. CROSS `0x4000`) presses pad buttons
   at fixed times without a window manager.
+- **Optimizations and the switch that turns each off:** register-cached SPU code `SPU_REGCACHE=0`
+  (build: `-DPORT_SPU_REGCACHE=OFF`); dispatch inside the SPU twins `SPU_IBF=0`; SPU float mode
+  `SPU_FAST_FP=0`; inline PPU memory access `PPU_INLINE_MEM=0` (build:
+  `-DPORT_PPU_INLINE_MEM=OFF`); interpreter rejoining lifted fragments `SPU_PIC_REJOIN=0`; native PM
+  context stub `SPU_PM_STUB=0`; SPURS kernel tempArea `SPURS_TEMPAREA=0`; WAIT_SIGNAL poll
+  `SPU_WAITSIG_POLL_MS=1000` (old behaviour); vertex cache `RSX_ENGINE_VERTEX_CACHE=0`
+  (`RSX_ENGINE_VERTEX_CACHE_STATS=1` prints its counters); vertex worker threads
+  `RSX_ENGINE_VERTEX_THREADS=0`; sRGB output `RSX_ENGINE_SRGB=0`; texture gamma
+  `RSX_ENGINE_TEX_GAMMA=0`; EXP_TEX `RSX_ENGINE_EXP_TEX=0`; perspective-correct texture coordinates
+  `RSX_ENGINE_PERSP_CORR=0`; shadow compare `RSX_ENGINE_SHADOW=0`. The PPU `-march` is
+  `-DPORT_PPU_MARCH=` (empty for the compiler default).
 
 ## How it works
 
