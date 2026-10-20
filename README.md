@@ -216,6 +216,11 @@ fits your RAM.
 chosen at run time. Without translated fragments the SPU interpreter runs that code, much more slowly.
 To translate them, run the game once with `SPU_PIC_CAPTURE=<file>`, then
 `python3 scripts/lift_spu_fragments.py <file> --overlay 210` and build again.
+`scripts/spu_fragments.json` lists 42 EDGE code fragments by address in the 1.12 executable. With
+`--fragments scripts/spu_fragments.json` each one is translated as its own region; add
+`--no-clusters` to translate only those, with the capture files just seeding them:
+`python3 scripts/lift_spu_fragments.py --fragments scripts/spu_fragments.json --no-clusters <files>`.
+A fragment translated on its own also matches where a copy holds only that fragment.
 
 Nothing derived from the game enters git. The game files, the decrypted ELFs and `analysis/` stay in
 `GOWA_GAME_DIR`, outside the repository. Inside it, git ignores `out/` and `recompiled/` (translated

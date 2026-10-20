@@ -22,6 +22,7 @@ Usage example:
     python3 scripts/lift_spu_fragments.py scratch/pic.txt
 """
 import argparse
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -30,6 +31,8 @@ import sys
 PORT = Path(__file__).resolve().parents[1]
 TOOLS = Path(os.environ.get('PS3RECOMP_DIR') or sys.exit('error: PS3RECOMP_DIR is not set; source gowa-env.sh')).resolve() / 'tools'
 GAME_DIR = os.environ.get('GOWA_GAME_DIR')
+ELF_FILE_TO_EA = 0x10000
+LOCAL_STORE_CODE_MAX = 0x3F000
 
 
 def locate(elf, blob):
@@ -97,15 +100,34 @@ def lift_region(elf, lo, hi, seeds, name, out):
     print(f'{name}: 0x{lo:X}-0x{hi:X} ({hi - lo} bytes), {len(seeds)} seeds; {"; ".join(stats)}')
 
 
-def main():
-    """Parse arguments, locate the captured entries, cluster and lift them.
+def captured_offsets(elf, captures, overlays):
+    found, missing = set(), 0
+    for capture in captures:
+        for line in capture.read_text().splitlines():
+            parts = line.split()
+            if len(parts) != 3 or (overlays and parts[1] not in overlays):
+                continue
+            hits = locate(elf, bytes.fromhex(parts[2]))
+            if not hits:
+                missing += 1
+            found.update(hits)
+    return found, missing
 
-    Lines that do not have three fields, or whose overlay is not among the
-    --overlay values when any are given, are ignored. Clusters with fewer than
-    --min-entries entries or larger than a local store are skipped.
-    """
+
+def lift_fragments(elf, fragments, found, name, out):
+    for fragment in fragments:
+        lo = int(fragment['ea'], 0) - ELF_FILE_TO_EA
+        hi = lo + int(fragment['span'], 0)
+        if lo < 0 or hi > len(elf) or lo & 0xF or hi - lo > LOCAL_STORE_CODE_MAX:
+            print(f'skipping fragment {fragment["ea"]}: outside the executable, misaligned or larger than a local store')
+            continue
+        seeds = [0] + sorted(off - lo for off in found if lo < off < hi)
+        lift_region(elf, lo, hi, seeds, f'{name}_frag_{lo:06X}', out)
+
+
+def main():
     parser = argparse.ArgumentParser(description='Lift the SPU code fragments jobs copy to runtime-chosen local-store addresses, from SPU_PIC_CAPTURE files, as position-independent images.')
-    parser.add_argument('captures', type=Path, nargs='+')
+    parser.add_argument('captures', type=Path, nargs='*')
     parser.add_argument('--elf', type=Path, default=GAME_DIR and Path(GAME_DIR) / 'GOWA.update.ELF', required=not GAME_DIR)
     parser.add_argument('--name', default='spu_pic')
     parser.add_argument('--out', type=Path, default=PORT / 'spu')
@@ -113,19 +135,18 @@ def main():
     parser.add_argument('--gap', type=lambda x: int(x, 0), default=0x8000)
     parser.add_argument('--min-entries', type=int, default=8)
     parser.add_argument('--overlay', action='append', default=[], help='only entries captured with this resident overlay')
+    parser.add_argument('--fragments', type=Path, help='JSON list of {"ea", "span"} code fragments (guest EAs in this executable), each lifted as its own region; captured entries inside one become extra seeds')
+    parser.add_argument('--no-clusters', action='store_true', help='lift only the --fragments; the captures just seed them')
     args = parser.parse_args()
+    if not args.captures and not args.fragments:
+        parser.error('give SPU_PIC_CAPTURE files, --fragments, or both')
 
     elf = args.elf.read_bytes()
-    found, missing = set(), 0
-    for capture in args.captures:
-        for line in capture.read_text().splitlines():
-            parts = line.split()
-            if len(parts) != 3 or (args.overlay and parts[1] not in args.overlay):
-                continue
-            hits = locate(elf, bytes.fromhex(parts[2]))
-            if not hits:
-                missing += 1
-            found.update(hits)
+    found, missing = captured_offsets(elf, args.captures, args.overlay)
+    if args.fragments:
+        lift_fragments(elf, json.loads(args.fragments.read_text()), found, args.name, args.out)
+        if not args.captures or args.no_clusters:
+            return
     if not found:
         sys.exit('no captured entry was found in the executable')
     offsets = sorted(found)
@@ -141,11 +162,10 @@ def main():
             continue
         lo = max(0, (cluster[0] - args.margin) & ~0xF)
         hi = min(len(elf), (cluster[-1] + args.margin + 0xF) & ~0xF)
-        if hi - lo > 0x3F000:
+        if hi - lo > LOCAL_STORE_CODE_MAX:
             print(f'skipping cluster 0x{lo:X}-0x{hi:X}: larger than a local store')
             continue
         lift_region(elf, lo, hi, [off - lo for off in cluster], f'{args.name}_{lo:06X}', args.out)
-
 
 if __name__ == '__main__':
     main()
