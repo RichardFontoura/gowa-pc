@@ -22,29 +22,36 @@ if(NOT CMAKE_GENERATOR MATCHES "Ninja" AND NOT DEFINED ENV{CMAKE_GENERATOR})
     message(STATUS "Tip: use -G Ninja for faster builds")
 endif()
 
-# ---------------------------------------------------------------------------
-# The two directories this project is built from
-# ---------------------------------------------------------------------------
-# PS3RECOMP_DIR is the toolkit checkout: include/, runtime/, libs/, tools/.
-# RECOMP_DIR is where the lifter's output for THIS game lives. They are
-# separate on purpose -- a port keeps its generated code in its own tree and
-# points at whatever toolkit checkout it is building against:
-#
-#   cmake -B build -G Ninja \
-#         -DPS3RECOMP_DIR=/path/to/ps3recomp \
-#         -DRECOMP_DIR=/path/to/my_game/recompiled
-#
-if(NOT DEFINED PS3RECOMP_DIR)
-    # Default: this project is still sitting inside ps3recomp/templates/project/
-    get_filename_component(PS3RECOMP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../" ABSOLUTE)
+foreach(path_var IN ITEMS PS3RECOMP_DIR GOWA_GAME_DIR)
+    if(NOT ${path_var})
+        set(${path_var} "$ENV{${path_var}}" CACHE PATH
+            "Taken from the environment variable of the same name unless given with -D" FORCE)
+    endif()
+    if(NOT ${path_var})
+        message(FATAL_ERROR
+            "${path_var} is not set.\n"
+            "Export it (copy gowa-env.example.sh to gowa-env.sh, fill it in and source it) "
+            "or pass -D${path_var}=/path to cmake.")
+    endif()
+    get_filename_component(${path_var} "${${path_var}}" ABSOLUTE)
+    if(NOT IS_DIRECTORY "${${path_var}}")
+        message(FATAL_ERROR
+            "${path_var}=${${path_var}} does not exist or is not a directory.\n"
+            "Fix it in gowa-env.sh or in the -D${path_var}= value.")
+    endif()
+endforeach()
+
+if(NOT EXISTS "${PS3RECOMP_DIR}/CMakeLists.txt")
+    message(FATAL_ERROR
+        "PS3RECOMP_DIR=${PS3RECOMP_DIR} is not a ps3recomp checkout (no CMakeLists.txt).")
 endif()
-get_filename_component(PS3RECOMP_DIR "${PS3RECOMP_DIR}" ABSOLUTE)
 
 set(RECOMP_DIR "${CMAKE_CURRENT_SOURCE_DIR}/recompiled" CACHE PATH
     "Directory holding the lifter's output: ppu_recomp.h and the lifted sources")
 get_filename_component(RECOMP_DIR "${RECOMP_DIR}" ABSOLUTE)
 
 message(STATUS "ps3recomp SDK:   ${PS3RECOMP_DIR}")
+message(STATUS "Game files:      ${GOWA_GAME_DIR}")
 message(STATUS "Lifted output:   ${RECOMP_DIR}")
 
 if(NOT EXISTS "${RECOMP_DIR}/ppu_recomp.h")

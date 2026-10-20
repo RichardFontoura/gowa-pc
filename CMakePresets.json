@@ -10,7 +10,6 @@
         "CMAKE_C_COMPILER": "clang",
         "CMAKE_CXX_COMPILER": "clang++",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-        "PS3RECOMP_DIR": "${sourceDir}/../ps3recomp",
         "RECOMP_DIR": "${sourceDir}/recompiled",
         "PS3RECOMP_FFMPEG_RUNTIME": "ON"
       }
