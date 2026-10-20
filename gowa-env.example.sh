@@ -1,0 +1,5 @@
+export GOWA_PYTHON="/path/to/venv/bin/python"
+export GOWA_TK_DIR=""
+export GOWA_DUMPS="/path/to/dumps"
+export GOWA_GAME_DIR="/path/to/game"
+export PS3RECOMP_DIR="/path/to/ps3recomp"

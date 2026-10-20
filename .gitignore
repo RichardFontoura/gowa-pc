@@ -11,6 +11,11 @@
 /savedata/
 /.cache/
 /compile_commands.json
+/gowa-env.sh
+/CMakeUserPresets.json
+PS3_GAME/
+USRDIR/
+*.SFB
 recomp_spu_ls.bin
 spu_pic_*
 __pycache__/
