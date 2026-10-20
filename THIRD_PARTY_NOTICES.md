@@ -9,8 +9,8 @@ the licenses of third-party code or grant rights to the game, its generated code
 - Project: [ps3recomp](https://github.com/sp00nznet/ps3recomp).
 - Copyright (c) 2026 Ned Heller / sp00nznet.
 - Original license: MIT; the complete notice is in [LICENSES/ps3recomp-MIT.txt](LICENSES/ps3recomp-MIT.txt).
-- Included material: project templates adapted in `main.cpp`, `stubs.cpp`, `CMakeLists.txt`
-  and `config.toml`, including bootstrap/frame-clock code, and toolkit portions included as
+- Included material: project templates adapted in `main.cpp`, `stubs.cpp` and
+  `CMakeLists.txt`, including bootstrap/frame-clock code, and toolkit portions included as
   context or adapted code in `patches/performance-2026-10-14.patch` and
   `patches/performance-present-2026-10-14.patch`.
 - GoWA-PC modifications include Linux/Vulkan setup, SPU build integration, PC input/overlay
